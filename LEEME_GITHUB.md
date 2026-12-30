@@ -17,7 +17,7 @@ En GitHub: **New repository**.
 Copia la URL del repositorio, por ejemplo:
 
 ```
-https://github.com/TU-USUARIO/codice.git
+https://github.com/yasmanycardenasmorejon-beep/codice.git
 ```
 
 ## 2. Inicializar Git y subir
@@ -36,7 +36,7 @@ git config user.email "tu-correo@ejemplo.com"
 git add .
 git commit -m "Publica Códice 1.2.15"
 
-git remote add origin https://github.com/TU-USUARIO/codice.git
+git remote add origin https://github.com/yasmanycardenasmorejon-beep/codice.git
 git push -u origin main
 ```
 
@@ -101,7 +101,7 @@ Luego pulsa **Publish release**.
 
 - Desde la página del repo: botón **Code → Download ZIP**.
 - Desde **Releases**: descarga el ZIP o los binarios/`.vsix` que subiste.
-- Con Git: `git clone https://github.com/TU-USUARIO/codice.git`.
+- Con Git: `git clone https://github.com/yasmanycardenasmorejon-beep/codice.git`.
 - Para el VS Code: descarga el `.vsix` e instálalo con
   `code --install-extension archivo.vsix --force` (o desde la vista de
   extensiones).
@@ -112,7 +112,32 @@ Verifica los descargados con:
 sha256sum -c SHA256SUMS.txt
 ```
 
-## 7. Checklist final
+## 7. Descarga directa para Linux
+
+Si la release `v1.2.15` existe, un usuario de Linux puede descargar el paquete:
+
+```bash
+cd ~/Descargas
+curl -L -o CodiceLinux-1.2.15-x86_64.tar.gz \
+  https://github.com/yasmanycardenasmorejon-beep/codice/releases/download/v1.2.15/CodiceLinux-1.2.15-x86_64.tar.gz
+tar -xzf CodiceLinux-1.2.15-x86_64.tar.gz
+cd CodiceLinux-1.2.15-x86_64
+./instalar.sh
+codice --version
+```
+
+Si el archivo aun no existe, la URL dara 404: crea la Release y adjunta el
+tar.gz. El nombre del activo debe coincidir exactamente.
+
+## 8. Paquetes por plataforma
+
+| Plataforma | Activo | Como instalar |
+| --- | --- | --- |
+| Linux x86_64 | `CodiceLinux-1.2.15-x86_64.tar.gz` | Extraer y ejecutar `./instalar.sh` |
+| macOS | `CodiceMacOS-1.2.1-x86_64.tar.gz` (legacy) | Extraer y ejecutar `./instalar.sh`; para 1.2.15 compila con `build_macos.sh` o Actions |
+| Windows | `CodiceWindows-1.2.15-fuente.zip` | Compila con `construir_todo.py` o usa el workflow de Actions |
+
+## 9. Checklist final
 
 - [ ] El repositorio está público o con los accesos correctos.
 - [ ] `README.md` explica qué es, cómo instalar y la licencia.

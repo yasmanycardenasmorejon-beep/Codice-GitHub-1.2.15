@@ -83,3 +83,10 @@ Consulta `LICENCIA_SEMILIBRE.txt` y `manual/GUIA_PUBLICAR.pdf`.
 
 La licencia es semi-libre: uso personal/educativo/no comercial gratuito; uso
 comercial requiere licencia comercial. Consulta `LICENCIA_SEMILIBRE.txt`.
+
+## Paquetes y descarga
+
+- Linux: `CodiceLinux-1.2.15-x86_64.tar.gz` (extraer y `./instalar.sh`).
+- macOS: hay una build legacy 1.2.1; para 1.2.15 usa `build_macos.sh` o Actions.
+- Windows: `CodiceWindows-1.2.15-fuente.zip`; compila con `construir_todo.py`.
+- Guía de subida/descarga: `Como-subir-Codice-a-GitHub.pdf`.
