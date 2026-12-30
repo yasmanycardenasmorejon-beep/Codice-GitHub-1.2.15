@@ -1,0 +1,193 @@
+# -*- coding: utf-8 -*-
+# CodiceOS - menú de arranque, instalación y escritorio.
+
+variable NUCLEO = nulo
+variable COMANDOS = nulo
+
+funcion usar(modulo_nucleo, modulo_comandos)
+    NUCLEO = modulo_nucleo
+    COMANDOS = modulo_comandos
+fin
+
+funcion recursos()
+    variable r = {}
+    r["nucleo"] = "Núcleo de CodiceOS (obligatorio)"
+    r["interprete"] = "Intérprete de Códice y bibliotecas"
+    r["consola"] = "Consola de CodiceOS"
+    r["escritorio"] = "Escritorio gráfico Códice"
+    r["ide"] = "Códice IDE (editor de código)"
+    r["disenador"] = "Codice Designer (diseñador visual)"
+    r["ejemplos"] = "Ejemplos y manual"
+    r["python"] = "Entorno Python portátil"
+    retornar r
+fin
+
+funcion seleccion_por_defecto()
+    retornar ["nucleo", "interprete", "consola", "escritorio", "ide",
+              "disenador", "ejemplos", "python"]
+fin
+
+funcion estado_instalacion(destino, seleccion, modo)
+    variable datos = {}
+    datos["destino"] = destino
+    datos["modo"] = modo
+    datos["herramientas"] = seleccion
+    datos["fecha"] = texto(hoy())
+    datos["version"] = "1.2.0"
+    retornar datos
+fin
+
+funcion guardar_manifiesto(destino, seleccion, modo)
+    variable r = NUCLEO.combinar(destino, "codiceos.instalacion.json")
+    NUCLEO.escribir_archivo_real(r, json_codificar(estado_instalacion(destino, seleccion, modo), verdadero))
+fin
+
+funcion copiar_recurso(nombre, destino)
+    variable base = NUCLEO.base_real()
+    si nombre == "nucleo"
+        NUCLEO.crear_carpeta_real(NUCLEO.combinar(destino, "sistema_operativo"))
+        NUCLEO.copiar_archivo_real(NUCLEO.combinar(base, "sistema_operativo", "nucleo.codice"),
+                                   NUCLEO.combinar(destino, "sistema_operativo", "nucleo.codice"))
+        retornar verdadero
+    fin
+    si nombre == "consola"
+        NUCLEO.copiar_archivo_real(NUCLEO.combinar(base, "sistema_operativo", "inicio.codice"),
+                                   NUCLEO.combinar(destino, "sistema_operativo", "inicio.codice"))
+        NUCLEO.copiar_archivo_real(NUCLEO.combinar(base, "sistema_operativo", "comandos.codice"),
+                                   NUCLEO.combinar(destino, "sistema_operativo", "comandos.codice"))
+        retornar verdadero
+    fin
+    si nombre == "interprete"
+        NUCLEO.copiar_arbol_real(NUCLEO.combinar(base, "interprete"),
+                                 NUCLEO.combinar(destino, "interprete"))
+        NUCLEO.copiar_arbol_real(NUCLEO.combinar(base, "librerias"),
+                                 NUCLEO.combinar(destino, "librerias"))
+        NUCLEO.copiar_archivo_real(NUCLEO.combinar(base, "codice.py"),
+                                   NUCLEO.combinar(destino, "codice.py"))
+        retornar verdadero
+    fin
+    si nombre == "escritorio"
+        NUCLEO.copiar_archivo_real(NUCLEO.combinar(base, "sistema_operativo", "escritorio_instalador.codice"),
+                                   NUCLEO.combinar(destino, "sistema_operativo", "escritorio_instalador.codice"))
+        NUCLEO.copiar_archivo_real(NUCLEO.combinar(base, "sistema_operativo", "escritorio_app.codice"),
+                                   NUCLEO.combinar(destino, "sistema_operativo", "escritorio_app.codice"))
+        retornar verdadero
+    fin
+    si nombre == "ide" o nombre == "disenador" o nombre == "python"
+        retornar verdadero
+    fin
+    si nombre == "ejemplos"
+        si es_carpeta(NUCLEO.combinar(base, "ejemplos"))
+            NUCLEO.copiar_arbol_real(NUCLEO.combinar(base, "ejemplos"),
+                                     NUCLEO.combinar(destino, "ejemplos"))
+        fin
+        si es_carpeta(NUCLEO.combinar(base, "manual"))
+            NUCLEO.copiar_arbol_real(NUCLEO.combinar(base, "manual"),
+                                     NUCLEO.combinar(destino, "manual"))
+        fin
+        retornar verdadero
+    fin
+    retornar falso
+fin
+
+funcion crear_lanzador(destino, seleccion)
+    variable ruta = NUCLEO.combinar(destino, "iniciar_codiceos.sh")
+    variable linea = "#!/bin/sh\ncd \"" + destino + "\"\n"
+    si "escritorio" en seleccion
+        linea = linea + "python3 sistema_operativo/escritorio_app.codice\n"
+    sino
+        linea = linea + "python3 codice.py sistema_operativo/inicio.codice\n"
+    fin
+    NUCLEO.escribir_archivo_real(ruta, linea)
+fin
+
+funcion instalar(destino, seleccion, modo)
+    NUCLEO.crear_carpeta_real(destino)
+    si modo == "verificar"
+        imprimir("Modo verificar: no se copiaron archivos.")
+    sino
+        para cada nombre en seleccion
+            copiar_recurso(nombre, destino)
+        fin
+        crear_lanzador(destino, seleccion)
+    fin
+    guardar_manifiesto(destino, seleccion, modo)
+fin
+
+funcion menu_instalacion()
+    imprimir("")
+    imprimir("  == Menú de instalación CodiceOS ==")
+    imprimir("")
+    variable destino = leer("Destino (ruta absoluta, ej. /mnt/disco): ")
+    si destino == ""
+        destino = "/mnt/codiceos"
+    fin
+    imprimir("")
+    imprimir("  Herramientas disponibles:")
+    variable r = recursos()
+    variable i = 1
+    para cada nombre en r.claves()
+        imprimir("  " + texto(i) + ") " + nombre + ": " + r[nombre])
+        i = i + 1
+    fin
+    imprimir("")
+    variable entrada = leer("Herramientas a instalar (nombres separados por comas, * = todas): ")
+    variable seleccion = []
+    si entrada == "*" o entrada == ""
+        seleccion = seleccion_por_defecto()
+    sino
+        para cada nombre en entrada.separar(",")
+            variable n = nombre.quitar_espacios()
+            si r.tiene(n)
+                seleccion.agregar(n)
+            fin
+        fin
+    fin
+    variable modo = leer("Modo (copiar/verificar): ").quitar_espacios().minusculas()
+    si modo == ""
+        modo = "copiar"
+    fin
+    instalar(destino, seleccion, modo)
+    imprimir("")
+    imprimir("Instalación completada en: " + destino + " (modo " + modo + ")")
+    imprimir("Para iniciar: " + NUCLEO.combinar(destino, "iniciar_codiceos.sh"))
+    imprimir("")
+    retornar destino
+fin
+
+funcion menu_arranque()
+    variable salir = falso
+    mientras no salir
+        imprimir("")
+        imprimir("  === CodiceOS 1.2.0 ===")
+        imprimir("")
+        imprimir("  1) Iniciar consola Códice (programar en Códice)")
+        imprimir("  2) Menú de instalación")
+        imprimir("  3) Iniciar escritorio gráfico")
+        imprimir("  4) Salir")
+        imprimir("")
+        imprimir("  Códice ya instalado de fabrica: consola, ejemplos y librerias incluidos.")
+        imprimir("")
+        variable op = leer("Seleccione una opción: ").quitar_espacios()
+        si op == "1"
+            NUCLEO.iniciar(NUCLEO.ruta_datos())
+            si COMANDOS != nulo
+                COMANDOS.usar_nucleo(NUCLEO)
+            fin
+            COMANDOS.bucle(NUCLEO)
+        sino si op == "2"
+            menu_instalacion()
+        sino si op == "3"
+            variable s = NUCLEO.combinar(NUCLEO.base_real(), "sistema_operativo", "escritorio_app.codice")
+            si plataforma() == "linux"
+                ejecutar("startx -- /usr/bin/Xorg -nolisten tcp")
+            sino
+                ejecutar_app(s)
+            fin
+        sino si op == "4"
+            salir = verdadero
+        sino
+            imprimir("Opción no válida.")
+        fin
+    fin
+fin

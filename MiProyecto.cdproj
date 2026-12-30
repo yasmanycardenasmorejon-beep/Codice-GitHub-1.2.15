@@ -1,0 +1,17 @@
+{
+  "ventanas": [
+    {
+      "numero": 1,
+      "nombre": "ventana1",
+      "titulo": "Ventana 1",
+      "ancho": 480,
+      "alto": 340,
+      "ox": 44.0,
+      "oy": 44.0,
+      "controles": [],
+      "codigo_iniciar": "",
+      "minimizada": false,
+      "maximizada": false
+    }
+  ]
+}

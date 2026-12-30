@@ -1,0 +1,730 @@
+# -*- coding: utf-8 -*-
+# CodiceOS - comandos de consola
+
+variable NUCLEO = nulo
+variable TITULO_CONSOLA = "CodiOS"
+variable PROMPT_PERSONAL = ""
+
+funcion usar_nucleo(modulo)
+    NUCLEO = modulo
+fin
+
+funcion tokens(linea)
+    retornar linea.separar(" ")
+fin
+
+funcion unir_tokens(lista, desde)
+    variable resultado = ""
+    variable i = desde
+    mientras i < longitud(lista)
+        si resultado != ""
+            resultado = resultado + " "
+        fin
+        resultado = resultado + lista[i]
+        i = i + 1
+    fin
+    retornar resultado
+fin
+
+funcion ayudas()
+    variable d = {}
+    d["ayuda"] = "Muestra esta ayuda"
+    d["whoami"] = "Muestra el usuario actual"
+    d["pwd"] = "Muestra el directorio actual"
+    d["cd"] = "Cambia de directorio:  cd /tmp"
+    d["ls"] = "Lista un directorio:  ls [ruta]"
+    d["mkdir"] = "Crea una carpeta:  mkdir nombre"
+    d["touch"] = "Crea un archivo vacio:  touch nombre"
+    d["cat"] = "Muestra un archivo:  cat ruta"
+    d["echo"] = "Escribe texto:  echo hola > /tmp/a.txt"
+    d["rm"] = "Borra un archivo:  rm ruta"
+    d["cp"] = "Copia un archivo:  cp origen destino"
+    d["mv"] = "Mueve un archivo:  mv origen destino"
+    d["buscar"] = "Busca archivos:  buscar nombre [ruta]"
+    d["fecha"] = "Muestra la fecha"
+    d["hora"] = "Muestra la hora"
+    d["ps"] = "Muestra los procesos"
+    d["kill"] = "Termina un proceso:  kill 1"
+    d["servicios"] = "Lista los servicios"
+    d["iniciar"] = "Inicia un servicio:  iniciar nombre"
+    d["detener"] = "Detiene un servicio:  detener nombre"
+    d["paquetes"] = "Lista los paquetes instalados"
+    d["instalar"] = "Instala un paquete:  instalar nombre"
+    d["exportar"] = "Define una variable:  exportar CLAVE valor"
+    d["entorno"] = "Muestra las variables definidas"
+    d["sql"] = "Consulta SQL:  sql SELECT ..."
+    d["red"] = "Obtiene una URL:  red url"
+    d["limpiar"] = "Limpia la pantalla"
+    d["escritorio"] = "Instala y abre el escritorio gráfico Códice"
+    d["menu"] = "Muestra el menú de arranque e instalación"
+    d["ejemplos"] = "Lista los programas de ejemplo de fabrica"
+    d["correr"] = "Ejecuta un programa Códice:  correr 01_hola_mundo"
+    d["nuevo"] = "Crea un programa nuevo:  nuevo mi_programa"
+    d["anexar"] = "Agrega una linea a un archivo:  anexar archivo texto..."
+    d["codice"] = "Informacion del Códice instalado de fabrica"
+    d["arbol"] = "Muestra la estructura de carpetas:  arbol [ruta]"
+    d["volumen"] = "Informacion del volumen de datos"
+    d["sistema"] = "Informacion completa del sistema"
+    d["version"] = "Muestra la version del sistema y del lenguaje"
+    d["renombrar"] = "Renombra o mueve:  renombrar origen destino"
+    d["copiarcarpeta"] = "Copia una carpeta completa:  copiarcarpeta origen destino"
+    d["borrarcarpeta"] = "Borra una carpeta y su contenido:  borrarcarpeta ruta"
+    d["comparar"] = "Compara dos archivos:  comparar a.txt b.txt"
+    d["buscartexto"] = "Busca texto en un archivo:  buscartexto palabra archivo"
+    d["ordenar"] = "Ordena las lineas de un archivo:  ordenar archivo"
+    d["pausa"] = "Pausa hasta presionar ENTER"
+    d["titulo"] = "Muestra o cambia el titulo de la consola:  titulo Mi consola"
+    d["ruta"] = "Muestra la ruta de busqueda PATH"
+    d["apagar"] = "Apaga el equipo"
+    d["reiniciar"] = "Reinicia el equipo"
+    d["abrir"] = "Abre un programa Codige:  abrir programa.codice"
+    d["instalar_gui"] = "Abre el instalador grafico"
+    d["dir"] = "Igual que ls"
+    d["cls"] = "Igual que limpiar"
+    d["tipo"] = "Igual que cat"
+    d["borrar"] = "Igual que rm"
+    d["tareas"] = "Igual que ps"
+    d["matar"] = "Igual que kill"
+    d["salir"] = "Cierra la sesion"
+    retornar d
+fin
+
+funcion ayuda(comando)
+    variable h = ayudas()
+    si comando == ""
+        variable salida = "Comandos disponibles:\n"
+        para cada nombre en h.claves()
+            salida = salida + "  " + nombre + " - " + h[nombre] + "\n"
+        fin
+        retornar salida
+    fin
+    si h.tiene(comando)
+        retornar comando + ": " + h[comando]
+    fin
+    retornar "No hay ayuda para '" + comando + "'"
+fin
+
+funcion ejecutar(linea)
+    variable t = tokens(linea)
+    si longitud(t) == 0
+        retornar ""
+    fin
+    variable cmd = t[0].minusculas()
+    NUCLEO.agregar_historial(linea)
+
+    si cmd == "ayuda" o cmd == "help"
+        variable tema = ""
+        si longitud(t) > 1
+            tema = t[1]
+        fin
+        retornar ayuda(tema)
+    fin
+    si cmd == "whoami"
+        retornar NUCLEO.usuario()
+    fin
+    si cmd == "pwd"
+        retornar NUCLEO.directorio()
+    fin
+    si cmd == "cd"
+        si longitud(t) == 1
+            retornar NUCLEO.directorio()
+        fin
+        variable destino = NUCLEO.resolver(t[1])
+        si NUCLEO.es_carpeta_virtual(destino)
+            NUCLEO.cambiar_directorio(destino)
+            retornar ""
+        fin
+        retornar "No es una carpeta: " + t[1]
+    fin
+    si cmd == "ls" o cmd == "dir"
+        variable ruta = NUCLEO.directorio()
+        si longitud(t) > 1
+            ruta = NUCLEO.resolver(t[1])
+        fin
+        si no NUCLEO.es_carpeta_virtual(ruta)
+            retornar "No es una carpeta: " + ruta
+        fin
+        variable salida = ""
+        para cada nombre en NUCLEO.listar(ruta)
+            variable r = ruta
+            si r == "/"
+                r = ""
+            fin
+            variable modo = NUCLEO.permiso_de(r + "/" + nombre)
+            si salida != ""
+                salida = salida + "\n"
+            fin
+            salida = salida + modo + "  " + nombre
+        fin
+        retornar salida
+    fin
+    si cmd == "mkdir"
+        si longitud(t) < 2
+            retornar "Uso: mkdir nombre"
+        fin
+        variable r = NUCLEO.resolver(t[1])
+        si NUCLEO.existe(r)
+            retornar "Ya existe: " + r
+        fin
+        NUCLEO.crear_carpeta_virtual(r)
+        NUCLEO.establecer_permiso(r, "rwxr-xr-x")
+        NUCLEO.guardar()
+        retornar ""
+    fin
+    si cmd == "touch"
+        si longitud(t) < 2
+            retornar "Uso: touch nombre"
+        fin
+        variable r = NUCLEO.resolver(t[1])
+        si no NUCLEO.existe(r)
+            NUCLEO.crear_archivo(r, "")
+            NUCLEO.establecer_permiso(r, "rw-r--r--")
+            NUCLEO.guardar()
+        fin
+        retornar ""
+    fin
+    si cmd == "cat" o cmd == "tipo" o cmd == "imprimir"
+        si longitud(t) < 2
+            retornar "Uso: cat archivo"
+        fin
+        variable r = NUCLEO.resolver(t[1])
+        si no NUCLEO.existe(r)
+            retornar "No existe: " + r
+        fin
+        si NUCLEO.es_carpeta_virtual(r)
+            retornar "Es una carpeta: " + r
+        fin
+        retornar NUCLEO.leer(r)
+    fin
+    si cmd == "echo" o cmd == "eco"
+        variable destino = ""
+        variable texto = ""
+        variable i = 1
+        mientras i < longitud(t)
+            si t[i] == ">"
+                destino = unir_tokens(t, i + 1)
+                romper
+            fin
+            si texto != ""
+                texto = texto + " "
+            fin
+            texto = texto + t[i]
+            i = i + 1
+        fin
+        si destino == ""
+            retornar texto
+        fin
+        variable r = NUCLEO.resolver(destino)
+        NUCLEO.escribir(r, texto + "\n")
+        NUCLEO.establecer_permiso(r, "rw-r--r--")
+        NUCLEO.guardar()
+        retornar ""
+    fin
+    si cmd == "rm" o cmd == "borrar" o cmd == "del"
+        si longitud(t) < 2
+            retornar "Uso: rm archivo"
+        fin
+        variable r = NUCLEO.resolver(t[1])
+        si no NUCLEO.existe(r)
+            retornar "No existe: " + r
+        fin
+        si NUCLEO.borrar(r)
+            NUCLEO.guardar()
+            retornar ""
+        fin
+        retornar "No se pudo borrar: " + r
+    fin
+    si cmd == "cp" o cmd == "mv"
+        si longitud(t) < 3
+            retornar "Uso: " + cmd + " origen destino"
+        fin
+        variable o = NUCLEO.resolver(t[1])
+        variable d = NUCLEO.resolver(t[2])
+        si cmd == "cp"
+            NUCLEO.copiar(o, d)
+        sino
+            NUCLEO.mover(o, d)
+        fin
+        NUCLEO.guardar()
+        retornar ""
+    fin
+    si cmd == "buscar"
+        si longitud(t) < 2
+            retornar "Uso: buscar nombre [ruta]"
+        fin
+        variable raiz = NUCLEO.directorio()
+        si longitud(t) > 2
+            raiz = NUCLEO.resolver(t[2])
+        fin
+        variable encontrados = buscar_archivos(t[1], NUCLEO.real(raiz))
+        variable salida = ""
+        para cada r en encontrados
+            si salida != ""
+                salida = salida + "\n"
+            fin
+            salida = salida + r
+        fin
+        si salida == ""
+            retornar "No se encontro nada"
+        fin
+        retornar salida
+    fin
+    si cmd == "fecha"
+        retornar texto(hoy())
+    fin
+    si cmd == "hora"
+        retornar reloj()
+    fin
+    si cmd == "ps" o cmd == "tareas"
+        variable salida = "PID  NOMBRE       ESTADO\n"
+        para cada p en NUCLEO.estado()["procesos"]
+            salida = salida + texto(p["pid"]) + "    " + p["nombre"] + "       " + p["estado"] + "\n"
+        fin
+        retornar salida
+    fin
+    si cmd == "kill" o cmd == "matar"
+        si longitud(t) < 2
+            retornar "Uso: kill pid"
+        fin
+        variable pid = entero(t[1])
+        si NUCLEO.matar_proceso(pid)
+            retornar "Proceso " + texto(pid) + " terminado"
+        fin
+        retornar "No existe el proceso " + texto(pid)
+    fin
+    si cmd == "servicios"
+        variable salida = ""
+        para cada nombre en NUCLEO.estado()["servicios"].claves()
+            salida = salida + nombre + ": " + NUCLEO.estado()["servicios"][nombre] + "\n"
+        fin
+        si salida == ""
+            retornar "No hay servicios"
+        fin
+        retornar salida
+    fin
+    si cmd == "iniciar" o cmd == "detener"
+        si longitud(t) < 2
+            retornar "Uso: " + cmd + " nombre"
+        fin
+        si cmd == "iniciar"
+            NUCLEO.iniciar_servicio(t[1])
+        sino
+            NUCLEO.detener_servicio(t[1])
+        fin
+        retornar cmd + " " + t[1]
+    fin
+    si cmd == "paquetes"
+        variable salida = ""
+        para cada paquete en NUCLEO.estado()["paquetes"]
+            si salida != ""
+                salida = salida + "\n"
+            fin
+            salida = salida + paquete
+        fin
+        si salida == ""
+            retornar "No hay paquetes instalados"
+        fin
+        retornar salida
+    fin
+    si cmd == "instalar"
+        si longitud(t) < 2
+            retornar "Uso: instalar nombre"
+        fin
+        si NUCLEO.instalar_paquete(t[1])
+            retornar "Paquete instalado: " + t[1]
+        fin
+        retornar "Ya estaba instalado: " + t[1]
+    fin
+    si cmd == "exportar"
+        si longitud(t) < 3
+            retornar "Uso: exportar CLAVE valor"
+        fin
+        NUCLEO.definir_variable_entorno(t[1], unir_tokens(t, 2))
+        NUCLEO.guardar()
+        retornar ""
+    fin
+    si cmd == "entorno"
+        variable salida = ""
+        para cada clave en NUCLEO.estado()["variables"].claves()
+            salida = salida + clave + "=" + NUCLEO.estado()["variables"][clave] + "\n"
+        fin
+        si salida == ""
+            retornar "No hay variables definidas"
+        fin
+        retornar salida
+    fin
+    si cmd == "permisos"
+        si longitud(t) < 3
+            retornar "Uso: permisos modo archivo  (ej. rw-r--r--)"
+        fin
+        variable r = NUCLEO.resolver(t[2])
+        NUCLEO.establecer_permiso(r, t[1])
+        NUCLEO.guardar()
+        retornar ""
+    fin
+    si cmd == "sql"
+        si longitud(t) < 2
+            retornar "Uso: sql SELECT ..."
+        fin
+        variable sql = unir_tokens(t, 1)
+        variable conn = sql_conectar(NUCLEO.ruta_datos() + "/sistema.db")
+        si sql.mayusculas().empieza_con("SELECT")
+            retornar json_codificar(sql_consultar(conn, sql, []), verdadero)
+        fin
+        sql_ejecutar(conn, sql, [])
+        retornar "OK"
+    fin
+    si cmd == "red"
+        si longitud(t) < 2
+            retornar "Uso: red url"
+        fin
+        retornar red_obtener(t[1])
+    fin
+    si cmd == "limpiar" o cmd == "cls"
+        limpiar_pantalla()
+        retornar ""
+    fin
+    si cmd == "escritorio"
+        variable m = NUCLEO.instalar_paquete("escritorio")
+        retornar "Escritorio instalado. Usa la opción 3 del menú de arranque o ejecuta el archivo sistema_operativo/escritorio_app.codice."
+    fin
+    si cmd == "menu"
+        retornar "Para ver el menú de arranque, reinicia CodiceOS."
+    fin
+    si cmd == "ejemplos"
+        variable carpeta = NUCLEO.combinar(NUCLEO.base_real(), "ejemplos")
+        si no es_carpeta(carpeta)
+            retornar "No hay ejemplos de fabrica en: " + carpeta
+        fin
+        variable salida = "Ejemplos de fabrica (correr <nombre>):\n"
+        para cada nombre en listar_carpeta(carpeta)
+            salida = salida + "  " + nombre + "\n"
+        fin
+        retornar salida
+    fin
+    si cmd == "correr"
+        si longitud(t) < 2
+            retornar "Uso: correr <programa>  (ej. correr 01_hola_mundo)"
+        fin
+        variable destino = t[1]
+        variable ruta_real = NUCLEO.combinar(NUCLEO.base_real(), destino)
+        si no existe_archivo(ruta_real)
+            ruta_real = NUCLEO.real(NUCLEO.resolver(destino))
+        fin
+        si no existe_archivo(ruta_real)
+            variable nombre = destino
+            variable tiene_punto = "." en nombre
+            si no tiene_punto
+                nombre = nombre + ".codice"
+            fin
+            ruta_real = NUCLEO.combinar(NUCLEO.base_real(), "ejemplos", nombre)
+        fin
+        si no existe_archivo(ruta_real)
+            retornar "No existe el programa: " + destino + "\nUsa 'ejemplos' para ver la lista de fabrica."
+        fin
+        variable r = NUCLEO.correr_archivo_real(ruta_real)
+        variable salida_r = r["salida"]
+        si r["codigo"] != 0
+            salida_r = salida_r + r["error"]
+        fin
+        retornar salida_r
+    fin
+    si cmd == "nuevo"
+        si longitud(t) < 2
+            retornar "Uso: nuevo <nombre>"
+        fin
+        variable nombre = t[1]
+        variable tiene_punto = "." en nombre
+        si no tiene_punto
+            nombre = nombre + ".codice"
+        fin
+        variable ruta = "/home/invitado/" + nombre
+        si NUCLEO.existe(ruta)
+            retornar "Ya existe: " + ruta
+        fin
+        variable plantilla = "# " + nombre + " - mi primer programa en Codice\nimprimir(\"Hola desde mi programa\")\n"
+        NUCLEO.crear_archivo(ruta, plantilla)
+        NUCLEO.establecer_permiso(ruta, "rw-r--r--")
+        NUCLEO.guardar()
+        retornar "Programa creado: " + ruta + "\nAgrega lineas con: anexar " + nombre + " <linea>\nEjecuta con: correr " + nombre
+    fin
+    si cmd == "anexar"
+        si longitud(t) < 3
+            retornar "Uso: anexar <archivo> <texto...>"
+        fin
+        variable r = NUCLEO.resolver(t[1])
+        si no NUCLEO.existe(r)
+            retornar "No existe: " + r
+        fin
+        NUCLEO.anexar(r, unir_tokens(t, 2) + "\n")
+        NUCLEO.guardar()
+        retornar ""
+    fin
+    si cmd == "codice"
+        variable salida = "Codice 1.2.0 (instalado de fabrica en CodiceOS)\n"
+        salida = salida + "  Interprete: " + NUCLEO.base_real() + "\n"
+        salida = salida + "  Datos: " + NUCLEO.ruta_datos() + "\n"
+        salida = salida + "  Plataforma: " + plataforma() + "\n"
+        salida = salida + "  Escribe 'ejemplos' para ver programas listos para correr.\n"
+        retornar salida
+    fin
+    si cmd == "arbol"
+        variable ruta = NUCLEO.directorio()
+        si longitud(t) > 1
+            ruta = NUCLEO.resolver(t[1])
+        fin
+        si no NUCLEO.es_carpeta_virtual(ruta)
+            retornar "No es una carpeta: " + ruta
+        fin
+        retornar ruta + "\n" + arbol_recursivo(ruta, "")
+    fin
+    si cmd == "volumen"
+        retornar "Volumen de datos: " + NUCLEO.ruta_datos() + "\nInterprete: " + NUCLEO.base_real() + "\nPlataforma: " + plataforma()
+    fin
+    si cmd == "sistema"
+        variable salida = "Sistema: " + texto(NUCLEO.estado()["nombre"]) + " 1.2.0\n"
+        salida = salida + "Plataforma: " + plataforma() + "\n"
+        salida = salida + "Usuario: " + NUCLEO.usuario() + "\n"
+        salida = salida + "Directorio: " + NUCLEO.directorio() + "\n"
+        salida = salida + "Datos: " + NUCLEO.ruta_datos() + "\n"
+        salida = salida + "Variables de entorno: " + texto(longitud(NUCLEO.estado()["variables"].claves())) + "\n"
+        retornar salida
+    fin
+    si cmd == "version"
+        retornar texto(NUCLEO.estado()["nombre"]) + " 1.2.0\nLenguaje Codige 1.2.0\nPlataforma: " + plataforma()
+    fin
+    si cmd == "renombrar"
+        si longitud(t) < 3
+            retornar "Uso: renombrar <origen> <destino>"
+        fin
+        NUCLEO.mover(NUCLEO.resolver(t[1]), NUCLEO.resolver(t[2]))
+        NUCLEO.guardar()
+        retornar ""
+    fin
+    si cmd == "copiarcarpeta"
+        si longitud(t) < 3
+            retornar "Uso: copiarcarpeta <origen> <destino>"
+        fin
+        NUCLEO.copiar_arbol_real(NUCLEO.real(NUCLEO.resolver(t[1])), NUCLEO.real(NUCLEO.resolver(t[2])))
+        retornar "Carpeta copiada."
+    fin
+    si cmd == "borrarcarpeta"
+        si longitud(t) < 2
+            retornar "Uso: borrarcarpeta <carpeta>"
+        fin
+        variable ruta = NUCLEO.resolver(t[1])
+        si no NUCLEO.es_carpeta_virtual(ruta)
+            retornar "No es una carpeta: " + ruta
+        fin
+        borrar_recursivo(ruta)
+        NUCLEO.guardar()
+        retornar "Carpeta borrada: " + ruta
+    fin
+    si cmd == "comparar"
+        si longitud(t) < 3
+            retornar "Uso: comparar <archivo1> <archivo2>"
+        fin
+        variable r1 = NUCLEO.resolver(t[1])
+        variable r2 = NUCLEO.resolver(t[2])
+        si no NUCLEO.existe(r1)
+            retornar "No existe: " + r1
+        fin
+        si no NUCLEO.existe(r2)
+            retornar "No existe: " + r2
+        fin
+        variable c1 = NUCLEO.leer(r1)
+        variable c2 = NUCLEO.leer(r2)
+        si c1 == c2
+            retornar "Los archivos son iguales."
+        fin
+        variable l1 = c1.separar("\n")
+        variable l2 = c2.separar("\n")
+        variable i = 0
+        variable n = longitud(l1)
+        si longitud(l2) < n
+            n = longitud(l2)
+        fin
+        mientras i < n
+            si l1[i] != l2[i]
+                retornar "Primera diferencia en la linea " + texto(i + 1) + ":\n< " + l1[i] + "\n> " + l2[i]
+            fin
+            i = i + 1
+        fin
+        retornar "Los archivos difieren en longitud."
+    fin
+    si cmd == "buscartexto"
+        si longitud(t) < 3
+            retornar "Uso: buscartexto <texto> <archivo>"
+        fin
+        variable r = NUCLEO.resolver(t[2])
+        si no NUCLEO.existe(r)
+            retornar "No existe: " + r
+        fin
+        variable salida = ""
+        variable lineas = NUCLEO.leer(r).separar("\n")
+        variable i = 0
+        mientras i < longitud(lineas)
+            variable tiene = t[1] en lineas[i]
+            si tiene
+                salida = salida + texto(i + 1) + ": " + lineas[i] + "\n"
+            fin
+            i = i + 1
+        fin
+        si salida == ""
+            retornar "Sin coincidencias para '" + t[1] + "' en " + r
+        fin
+        retornar salida
+    fin
+    si cmd == "ordenar"
+        si longitud(t) < 2
+            retornar "Uso: ordenar <archivo>"
+        fin
+        variable r = NUCLEO.resolver(t[1])
+        si no NUCLEO.existe(r)
+            retornar "No existe: " + r
+        fin
+        variable lineas = NUCLEO.leer(r).separar("\n")
+        variable i = 0
+        mientras i < longitud(lineas)
+            variable j = i + 1
+            mientras j < longitud(lineas)
+                si lineas[j] < lineas[i]
+                    variable tmp = lineas[i]
+                    lineas[i] = lineas[j]
+                    lineas[j] = tmp
+                fin
+                j = j + 1
+            fin
+            i = i + 1
+        fin
+        variable salida = ""
+        para cada linea en lineas
+            salida = salida + linea + "\n"
+        fin
+        retornar salida
+    fin
+    si cmd == "pausa"
+        variable linea = leer("Presione ENTER para continuar...")
+        retornar ""
+    fin
+    si cmd == "titulo"
+        si longitud(t) > 1
+            TITULO_CONSOLA = unir_tokens(t, 1)
+        fin
+        retornar "Titulo de la consola: " + TITULO_CONSOLA
+    fin
+    si cmd == "ruta" o cmd == "path"
+        variable p = obtener_variable_entorno("PATH")
+        si p == nulo
+            retornar "PATH no esta definido."
+        fin
+        retornar p
+    fin
+    si cmd == "apagar" o cmd == "reiniciar"
+        variable comando = ""
+        si plataforma() == "windows"
+            si cmd == "apagar"
+                comando = "shutdown /s /t 0"
+            sino
+                comando = "shutdown /r /t 0"
+            fin
+        sino
+            si cmd == "apagar"
+                comando = "poweroff"
+            sino
+                comando = "reboot"
+            fin
+        fin
+        variable r = NUCLEO.ejecutar_comando_real(comando)
+        retornar "Accion solicitada: " + cmd
+    fin
+    si cmd == "abrir"
+        si longitud(t) < 2
+            retornar "Uso: abrir <programa.codice>"
+        fin
+        variable ruta_real = NUCLEO.real(NUCLEO.resolver(t[1]))
+        si no existe_archivo(ruta_real)
+            retornar "No existe: " + ruta_real
+        fin
+        ejecutar_app(ruta_real)
+        retornar ""
+    fin
+    si cmd == "instalar_gui"
+        variable ruta_gui = NUCLEO.combinar(NUCLEO.base_real(), "sistema_operativo", "instalador_gui.codice")
+        si no existe_archivo(ruta_gui)
+            retornar "No se encuentra el instalador grafico: " + ruta_gui
+        fin
+        ejecutar_app(ruta_gui)
+        retornar "Abriendo instalador grafico..."
+    fin
+    si cmd == "salir" o cmd == "exit"
+        retornar "__SALIR__"
+    fin
+    retornar "Comando no reconocido: " + cmd + " (escribe ayuda)"
+fin
+
+funcion texto_prompt(modulo_nucleo)
+    si PROMPT_PERSONAL != ""
+        retornar PROMPT_PERSONAL
+    fin
+    retornar modulo_nucleo.usuario() + "@codice:" + modulo_nucleo.directorio() + "$ "
+fin
+
+funcion arbol_recursivo(ruta, prefijo)
+    variable salida = ""
+    para cada nombre en NUCLEO.listar(ruta)
+        variable hijo = ruta
+        si hijo != "/"
+            hijo = hijo + "/" + nombre
+        sino
+            hijo = "/" + nombre
+        fin
+        si NUCLEO.es_carpeta_virtual(hijo)
+            salida = salida + prefijo + nombre + "/\n"
+            salida = salida + arbol_recursivo(hijo, prefijo + "  ")
+        sino
+            salida = salida + prefijo + nombre + "\n"
+        fin
+    fin
+    retornar salida
+fin
+
+funcion borrar_recursivo(ruta)
+    si NUCLEO.es_carpeta_virtual(ruta)
+        para cada nombre en NUCLEO.listar(ruta)
+            variable hijo = ruta
+            si hijo != "/"
+                hijo = hijo + "/" + nombre
+            sino
+                hijo = "/" + nombre
+            fin
+            borrar_recursivo(hijo)
+        fin
+    fin
+    NUCLEO.borrar(ruta)
+fin
+
+funcion bucle(modulo_nucleo)
+    variable salir = falso
+    imprimir("")
+    imprimir("  ____        _ _        _   ___   ____ ___  ")
+    imprimir(" / ___|___   | (_) ___  | | |_ _| / ___/ _ \\ ")
+    imprimir("| |   / _ \\  | | |/ _ \\ | __|| || |  | | | |")
+    imprimir("| |__| (_) | | | |  __/ | |_ | || |__| |_| |")
+    imprimir(" \\____\\___/  |_|_|\\___|  \\__|___|\\____\\___/ ")
+    imprimir("")
+    imprimir("  CodiceOS 1.2.0 - consola")
+    imprimir("  Escribe 'ayuda' para ver los comandos.")
+    imprimir("  Códice de fabrica: escribe 'ejemplos' y luego 'correr 01_hola_mundo'.")
+    imprimir("")
+    mientras no salir
+        variable linea = leer(texto_prompt(modulo_nucleo))
+        variable respuesta = ejecutar(linea)
+        si respuesta == "__SALIR__"
+            salir = verdadero
+        sino si respuesta != ""
+            imprimir(respuesta)
+        fin
+    fin
+    imprimir("Sesion cerrada.")
+fin

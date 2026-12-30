@@ -1,0 +1,21 @@
+# -*- coding: utf-8 -*-
+# CodiceOS - instalador del escritorio gráfico
+
+importar "nucleo" como nucleo
+
+funcion instalar()
+    variable base = nucleo.base_real()
+    variable destino = nucleo.combinar(base, "sistema_operativo")
+    variable origen = nucleo.combinar(base, "sistema_operativo")
+    variable app = nucleo.combinar(origen, "escritorio_app.codice")
+    si existe_archivo(app)
+        retornar verdadero
+    fin
+    retornar falso
+fin
+
+funcion abrir()
+    variable app = nucleo.combinar(nucleo.base_real(), "sistema_operativo", "escritorio_app.codice")
+    ejecutar_app(app)
+    retornar verdadero
+fin

@@ -1,0 +1,72 @@
+# -*- coding: utf-8 -*-
+# CodiceOS - escritorio gráfico Códice (Tkinter)
+
+importar "escritorio" como e
+importar "nucleo" como nucleo
+
+variable VENTANA = nulo
+variable EXPLORADOR = nulo
+
+funcion abrir_terminal()
+    e.mensaje("Terminal", "La terminal de CodiceOS se abre en la consola principal.")
+fin
+
+funcion abrir_ide()
+    e.mensaje("Códice IDE", "Usa el acceso directo 'Codice' desde el escritorio de Windows.")
+fin
+
+funcion abrir_disenador()
+    e.mensaje("Diseñador", "Usa el acceso directo 'Codice Designer' desde el escritorio de Windows.")
+fin
+
+funcion actualizar_archivos()
+    e.lista_vaciar(EXPLORADOR)
+    variable archivos = nucleo.listar("/")
+    para cada nombre en archivos
+        e.lista_agregar(EXPLORADOR, nombre)
+    fin
+fin
+
+funcion ver_archivo()
+    variable i = e.seleccion(EXPLORADOR)
+    si i < 0
+        e.aviso("Archivos", "Selecciona un elemento de la lista.")
+        retornar nulo
+    fin
+    variable nombre = e.lista_texto(EXPLORADOR, i)
+    variable ruta = "/"
+    si nombre != ""
+        ruta = ruta + nombre
+    fin
+    si nucleo.es_carpeta_virtual(ruta)
+        e.aviso("Archivos", nombre + " es una carpeta.")
+    sino
+        si nucleo.existe(ruta)
+            variable contenido = nucleo.leer(ruta)
+            e.mensaje(nombre, contenido)
+        sino
+            e.aviso("Archivos", "No se pudo leer " + nombre)
+        fin
+    fin
+fin
+
+funcion iniciar()
+    VENTANA = e.ventana("Escritorio CodiceOS", 900, 600)
+    e.etiqueta(VENTANA, "Bienvenido a CodiceOS - escritorio Códice")
+    e.separador(VENTANA, verdadero)
+    e.etiqueta(VENTANA, "Aplicaciones:")
+    e.boton(VENTANA, "Terminal de CodiceOS", abrir_terminal)
+    e.boton(VENTANA, "Códice IDE", abrir_ide)
+    e.boton(VENTANA, "Codice Designer", abrir_disenador)
+    e.separador(VENTANA, verdadero)
+    e.etiqueta(VENTANA, "Administrador de archivos:")
+    EXPLORADOR = e.lista(VENTANA, [])
+    actualizar_archivos()
+    e.boton(VENTANA, "Abrir elemento", ver_archivo)
+    e.boton(VENTANA, "Actualizar", actualizar_archivos)
+    e.separador(VENTANA, verdadero)
+    e.boton(VENTANA, "Salir", funcion()
+        e.cerrar(VENTANA)
+    fin)
+    e.ejecutar(VENTANA)
+fin

@@ -1,0 +1,100 @@
+# -*- coding: utf-8 -*-
+# CodiOS - instalador grafico (Tkinter via libreria escritorio)
+# Uso desde la consola de CodiOS:  instalar_gui
+
+importar "escritorio" como e
+importar "nucleo" como nucleo
+importar "instalador" como instalador
+
+variable VENTANA = nulo
+variable DESTINO = nulo
+variable HERRAMIENTAS = nulo
+variable MODO = nulo
+variable SALIDA = nulo
+variable MODO_FORZADO = ""
+
+funcion agregar_salida(texto)
+    e.establecer(SALIDA, e.texto_de(SALIDA) + texto + "\n")
+fin
+
+funcion seleccion_desde_texto(texto)
+    variable limpio = texto.quitar_espacios()
+    si limpio == "*" o limpio == ""
+        retornar instalador.seleccion_por_defecto()
+    fin
+    variable r = instalador.recursos()
+    variable seleccion = []
+    para cada nombre en limpio.separar(",")
+        variable n = nombre.quitar_espacios()
+        si r.tiene(n)
+            seleccion.agregar(n)
+        fin
+    fin
+    retornar seleccion
+fin
+
+funcion hacer_instalacion()
+    variable destino = e.texto_de(DESTINO).quitar_espacios()
+    si destino == ""
+        destino = "/mnt/codiceos"
+    fin
+    variable modo = e.texto_de(MODO).quitar_espacios().minusculas()
+    si MODO_FORZADO != ""
+        modo = MODO_FORZADO
+    fin
+    si modo == ""
+        modo = "copiar"
+    fin
+    si modo != "copiar" y modo != "verificar"
+        e.aviso("Instalar CodiOS", "Modo no valido: usa copiar o verificar.")
+        retornar nulo
+    fin
+    variable seleccion = seleccion_desde_texto(e.texto_de(HERRAMIENTAS))
+    agregar_salida("Instalando en " + destino + " (modo " + modo + ")...")
+    instalador.instalar(destino, seleccion, modo)
+    agregar_salida("Listo: " + destino)
+    e.mensaje("Instalar CodiOS", "Instalacion completada en:\n" + destino + "\nModo: " + modo)
+fin
+
+funcion instalar_copiar()
+    MODO_FORZADO = "copiar"
+    hacer_instalacion()
+    MODO_FORZADO = ""
+fin
+
+funcion instalar_verificar()
+    MODO_FORZADO = "verificar"
+    hacer_instalacion()
+    MODO_FORZADO = ""
+fin
+
+funcion cancelar()
+    e.cerrar(VENTANA)
+fin
+
+funcion iniciar()
+    VENTANA = e.ventana("Instalar CodiOS", 720, 520)
+    e.etiqueta(VENTANA, "Instalador grafico de CodiOS")
+    e.etiqueta(VENTANA, "Destino (ruta absoluta):")
+    DESTINO = e.campo(VENTANA, "/mnt/codiceos")
+    e.etiqueta(VENTANA, "Herramientas (separadas por comas, * = todas):")
+    HERRAMIENTAS = e.campo(VENTANA, "*")
+    e.etiqueta(VENTANA, "Modo (copiar o verificar):")
+    MODO = e.campo(VENTANA, "copiar")
+    e.etiqueta(VENTANA, "Herramientas disponibles: nucleo, interprete, consola, escritorio, ide, disenador, ejemplos, python")
+    e.boton(VENTANA, "Instalar", instalar_copiar)
+    e.boton(VENTANA, "Verificar", instalar_verificar)
+    e.boton(VENTANA, "Cancelar", cancelar)
+    e.etiqueta(VENTANA, "Salida:")
+    SALIDA = e.area(VENTANA, 8, "")
+    e.ejecutar(VENTANA)
+fin
+
+variable args = argumentos_programa()
+variable datos = "/data"
+si longitud(args) > 0
+    datos = args[0]
+fin
+nucleo.iniciar(datos)
+instalador.usar(nucleo, nulo)
+iniciar()

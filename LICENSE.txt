@@ -1,0 +1,14 @@
+# Codice
+**Lenguaje de programacion en espanol**
+
+Copyright (c) 2026 Codice
+
+Permiso para usar, copiar, modificar y distribuir este software y su
+documentacion para cualquier proposito, con o sin ganancias, siempre que
+incluyas la siguiente nota de atribucion:
+
+    Codice - Lenguaje de programacion en espanol
+    Copyright (c) 2026 Codice
+
+Este software se proporciona "tal como esta", sin garantias. Ver el archivo
+LICENCIA.txt para la licencia completa.

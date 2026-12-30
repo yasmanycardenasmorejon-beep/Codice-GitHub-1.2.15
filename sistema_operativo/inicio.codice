@@ -1,0 +1,19 @@
+# -*- coding: utf-8 -*-
+# CodiceOS - entrada principal del sistema
+
+importar "nucleo" como nucleo
+importar "comandos" como comandos
+importar "instalador" como instalador
+
+variable DATOS = ""
+variable args = argumentos_programa()
+si longitud(args) > 0
+    DATOS = args[0]
+sino
+    DATOS = "/data"
+fin
+
+nucleo.iniciar(DATOS)
+comandos.usar_nucleo(nucleo)
+instalador.usar(nucleo, comandos)
+instalador.menu_arranque()

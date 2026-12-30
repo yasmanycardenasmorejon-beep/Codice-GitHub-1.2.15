@@ -1,0 +1,358 @@
+# -*- coding: utf-8 -*-
+# CodiceOS - nucleo del sistema operativo de consola
+# Todo el código de este archivo está en Códice.
+
+variable RUTA_DATOS = ""
+variable ESTADO = {}
+variable CARPETA_RAIZ = "/"
+
+funcion base_real()
+    retornar carpeta_padre(ruta_base())
+fin
+
+funcion combinar(a, b, c = "")
+    si c == ""
+        retornar combinar_ruta(a, b)
+    fin
+    retornar combinar_ruta(a, b, c)
+fin
+
+funcion crear_carpeta_real(ruta)
+    crear_carpeta(ruta)
+fin
+
+funcion copiar_archivo_real(o, d)
+    copiar_archivo(o, d)
+fin
+
+funcion escribir_archivo_real(ruta, contenido)
+    escribir_archivo(ruta, contenido)
+fin
+
+funcion arbol_real(ruta)
+    variable salida = []
+    para cada nombre en listar_carpeta(ruta)
+        salida.agregar(nombre)
+    fin
+    retornar salida
+fin
+
+funcion copiar_arbol_real(origen, destino)
+    crear_carpeta(destino)
+    para cada nombre en arbol_real(origen)
+        variable o = combinar(origen, nombre)
+        variable d = combinar(destino, nombre)
+        si es_carpeta(o)
+            copiar_arbol_real(o, d)
+        sino
+            copiar_archivo(o, d)
+        fin
+    fin
+fin
+
+funcion ruta_datos()
+    retornar RUTA_DATOS
+fin
+
+funcion definir_ruta_datos(ruta)
+    RUTA_DATOS = ruta
+fin
+
+# ---------- sistema de archivos virtual ----------
+# El árbol "/" se guarda físicamente en RUTA_DATOS/"raiz".
+
+funcion real(ruta_virtual)
+    variable r = ruta_virtual
+    si r == "/"
+        retornar RUTA_DATOS + "/raiz"
+    fin
+    si r[0] == "/"
+        retornar RUTA_DATOS + "/raiz" + r
+    fin
+    retornar RUTA_DATOS + "/raiz/" + r
+fin
+
+funcion normalizar(ruta, cwd)
+    variable r = ruta
+    si r == ""
+        retornar cwd
+    fin
+    si r[0] != "/"
+        r = cwd + "/" + r
+    fin
+    variable partes = r.separar("/")
+    variable salida = []
+    para cada parte en partes
+        si parte == "" o parte == "."
+            continuar
+        fin
+        si parte == ".."
+            si longitud(salida) > 0
+                salida = salida[0:longitud(salida) - 1]
+            fin
+            continuar
+        fin
+        salida.agregar(parte)
+    fin
+    variable resultado = ""
+    para cada parte en salida
+        resultado = resultado + "/" + parte
+    fin
+    si resultado == ""
+        retornar "/"
+    fin
+    retornar resultado
+fin
+
+funcion existe(ruta)
+    retornar existe_archivo(real(ruta)) o es_carpeta(real(ruta))
+fin
+
+funcion es_carpeta_virtual(ruta)
+    retornar es_carpeta(real(ruta))
+fin
+
+funcion crear_carpeta_virtual(ruta)
+    crear_carpeta(real(ruta))
+fin
+
+funcion crear_archivo(ruta, contenido)
+    escribir_archivo(real(ruta), contenido)
+fin
+
+funcion leer(ruta)
+    retornar leer_archivo(real(ruta))
+fin
+
+funcion escribir(ruta, contenido)
+    escribir_archivo(real(ruta), contenido)
+fin
+
+funcion anexar(ruta, contenido)
+    anexar_archivo(real(ruta), contenido)
+fin
+
+funcion borrar(ruta)
+    si es_carpeta(real(ruta))
+        si listar(ruta) != []
+            retornar falso
+        fin
+        eliminar_carpeta(real(ruta))
+        retornar verdadero
+    fin
+    eliminar_archivo(real(ruta))
+    retornar verdadero
+fin
+
+funcion copiar(origen, destino)
+    copiar_archivo(real(origen), real(destino))
+fin
+
+funcion mover(origen, destino)
+    mover_archivo(real(origen), real(destino))
+fin
+
+funcion listar(ruta)
+    retornar listar_carpeta(real(ruta))
+fin
+
+funcion tamano(ruta)
+    retornar tamano_archivo(real(ruta))
+fin
+
+# ---------- estado persistente ----------
+
+funcion guardar()
+    variable c = RUTA_DATOS + "/estado.json"
+    escribir_archivo(c, json_codificar(ESTADO, verdadero))
+fin
+
+funcion cargar()
+    variable c = RUTA_DATOS + "/estado.json"
+    si existe_archivo(c)
+        ESTADO = json_decodificar(leer_archivo(c))
+    sino
+        ESTADO = {}
+    fin
+fin
+
+funcion estado()
+    retornar ESTADO
+fin
+
+funcion iniciar_estado()
+    ESTADO["version"] = "1.2.0"
+    ESTADO["nombre"] = "CodiceOS"
+    ESTADO["arranque"] = reloj()
+    ESTADO["fecha"] = texto(hoy())
+    ESTADO["historial"] = []
+    ESTADO["procesos"] = []
+    ESTADO["servicios"] = {}
+    ESTADO["paquetes"] = []
+    ESTADO["variables"] = {}
+    ESTADO["usuario"] = "invitado"
+    ESTADO["directorio"] = "/home/invitado"
+    ESTADO["permisos"] = {}
+    ESTADO["usuarios"] = {"invitado": "invitado", "root": "codice"}
+fin
+
+funcion iniciar(ruta_datos)
+    definir_ruta_datos(ruta_datos)
+    crear_carpeta(RUTA_DATOS + "/raiz")
+    crear_carpeta(RUTA_DATOS + "/raiz/bin")
+    crear_carpeta(RUTA_DATOS + "/raiz/etc")
+    crear_carpeta(RUTA_DATOS + "/raiz/home")
+    crear_carpeta(RUTA_DATOS + "/raiz/home/invitado")
+    crear_carpeta(RUTA_DATOS + "/raiz/tmp")
+    crear_carpeta(RUTA_DATOS + "/raiz/var")
+    crear_carpeta(RUTA_DATOS + "/raiz/var/log")
+    crear_carpeta(RUTA_DATOS + "/raiz/usr")
+    crear_carpeta(RUTA_DATOS + "/raiz/usr/share")
+    cargar()
+    si longitud(ESTADO) == 0
+        iniciar_estado()
+    fin
+    si no ESTADO.tiene("historial")
+        ESTADO["historial"] = []
+    fin
+    si no ESTADO.tiene("procesos")
+        ESTADO["procesos"] = []
+    fin
+    si no ESTADO.tiene("servicios")
+        ESTADO["servicios"] = {}
+    fin
+    si no ESTADO.tiene("paquetes")
+        ESTADO["paquetes"] = []
+    fin
+    si no ESTADO.tiene("variables")
+        ESTADO["variables"] = {}
+    fin
+    si no ESTADO.tiene("usuarios")
+        ESTADO["usuarios"] = {"invitado": "invitado", "root": "codice"}
+    fin
+    si no existe("/etc/motd")
+        crear_archivo("/etc/motd", "Bienvenido a CodiceOS\n")
+    fin
+    si no existe("/etc/version")
+        crear_archivo("/etc/version", "CodiceOS 1.2.0\n")
+    fin
+    guardar()
+fin
+
+funcion agregar_historial(linea)
+    ESTADO["historial"].agregar(linea)
+fin
+
+funcion cambiar_directorio(ruta)
+    ESTADO["directorio"] = ruta
+fin
+
+funcion directorio()
+    retornar ESTADO["directorio"]
+fin
+
+funcion usuario()
+    retornar ESTADO["usuario"]
+fin
+
+funcion establecer_usuario(nombre)
+    ESTADO["usuario"] = nombre
+fin
+
+funcion resolver(ruta)
+    retornar normalizar(ruta, ESTADO["directorio"])
+fin
+
+# ---------- permisos ----------
+
+funcion permiso_de(ruta)
+    si ESTADO["permisos"].tiene(ruta)
+        retornar ESTADO["permisos"][ruta]
+    fin
+    retornar "rwxr-xr-x"
+fin
+
+funcion tiene_permiso(ruta, letra)
+    variable modo = permiso_de(ruta)
+    si ESTADO["usuario"] == "root"
+        retornar verdadero
+    fin
+    retornar letra en modo
+fin
+
+funcion establecer_permiso(ruta, modo)
+    ESTADO["permisos"][ruta] = modo
+fin
+
+# ---------- procesos y servicios ----------
+
+funcion nuevo_proceso(nombre)
+    variable pid = longitud(ESTADO["procesos"]) + 1
+    ESTADO["procesos"].agregar({"pid": pid, "nombre": nombre, "estado": "activo"})
+    guardar()
+    retornar pid
+fin
+
+funcion terminar_proceso(pid)
+    para cada proceso en ESTADO["procesos"]
+        si proceso["pid"] == pid
+            proceso["estado"] = "terminado"
+        fin
+    fin
+    guardar()
+fin
+
+funcion matar_proceso(pid)
+    para cada proceso en ESTADO["procesos"]
+        si proceso["pid"] == pid
+            proceso["estado"] = "matado"
+            retornar verdadero
+        fin
+    fin
+    retornar falso
+fin
+
+funcion iniciar_servicio(nombre)
+    ESTADO["servicios"][nombre] = "activo"
+    guardar()
+fin
+
+funcion detener_servicio(nombre)
+    ESTADO["servicios"][nombre] = "detenido"
+    guardar()
+fin
+
+funcion instalar_paquete(nombre)
+    si nombre en ESTADO["paquetes"]
+        retornar falso
+    fin
+    ESTADO["paquetes"].agregar(nombre)
+    guardar()
+    retornar verdadero
+fin
+
+funcion variable_entorno(nombre)
+    si ESTADO["variables"].tiene(nombre)
+        retornar ESTADO["variables"][nombre]
+    fin
+    retornar ""
+fin
+
+funcion definir_variable_entorno(nombre, valor)
+    ESTADO["variables"][nombre] = valor
+fin
+
+funcion ejecutar_comando_real(comando)
+    retornar ejecutar(comando)
+fin
+
+funcion correr_archivo_real(ruta_real)
+    variable guion = combinar(base_real(), "codice.py")
+    variable comando = ""
+    si existe_archivo(guion)
+        comando = "\"" + ruta_ejecutable() + "\" \"" + guion + "\" \"" + ruta_real + "\""
+    sino
+        comando = "\"" + ruta_ejecutable() + "\" \"" + ruta_real + "\""
+    fin
+    retornar ejecutar(comando)
+fin

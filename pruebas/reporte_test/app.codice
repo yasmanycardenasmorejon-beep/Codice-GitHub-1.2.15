@@ -1,0 +1,22 @@
+# Generado con Codice Designer
+importar "escritorio" como esc
+importar "base_de_datos" como bd
+
+variable app = esc.aplicacion("Reporte de datos", 800, 600)
+variable ventana = esc.ventana("Reporte de datos", 40, 40, 700, 500)
+variable panel = esc.panel(ventana, 10, 10, 680, 480)
+variable reporte = reporte(ventana, "Reporte del formulario", 300, 30, 380, 40)
+
+funcion reporte_reporte_1()
+    variable conn = bd.conectar("BaseDatos.db")
+    variable filas = bd.seleccionar(conn, "clientes")
+    reporte_datos("Reporte del formulario", filas)
+fin
+reporte_reporte_1()
+
+variable conn2 = bd.conectar("BaseDatos.db")
+bd.crear_tabla(conn2, "clientes", {"id": "INTEGER PRIMARY KEY", "nombre": "TEXT", "total": "REAL"})
+bd.insertar(conn2, "clientes", {"id": "1", "nombre": "Ana Lopez", "total": "1000.00"})
+bd.insertar(conn2, "clientes", {"id": "2", "nombre": "Bravo Ruiz", "total": "2500.50"})
+bd.insertar(conn2, "clientes", {"id": "3", "nombre": "Carlos M.", "total": "750.25"})
+bd.cerrar(conn2)

@@ -1,0 +1,33 @@
+# Juego: adivina el numero (hecho con Codice)
+
+importar "matematicas" como mates
+
+variable secreto = entero_aleatorio(1, 100)
+variable intentos = 0
+variable adivinado = falso
+
+imprimir("=== ADIVINA EL NUMERO ===")
+imprimir("Piensa un numero entre 1 y 100. Tienes 7 intentos.")
+
+mientras intentos < 7 y no adivinado
+    variable resta = 7 - intentos
+    imprimir("Te quedan", resta, "intentos.")
+    variable propuesta = numero(leer("Tu numero: "))
+    intentos = intentos + 1
+    si propuesta == secreto
+        adivinado = verdadero
+        imprimir("¡Correcto! Lo lograste en", intentos, "intentos.")
+    sino si propuesta < secreto
+        imprimir("El numero es mayor.")
+    sino
+        imprimir("El numero es menor.")
+    fin
+fin
+
+si no adivinado
+    imprimir("Se acabaron los intentos. El numero era", secreto)
+fin
+
+# Estadistica simple con la biblioteca de matematicas
+variable numeros = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+imprimir("Ejemplo de promedio con la biblioteca:", mates.promedio(numeros))
