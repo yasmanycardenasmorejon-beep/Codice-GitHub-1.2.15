@@ -6,7 +6,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-VERSION="1.2.1"
+VERSION="1.2.15"
 OUT="dist_linux"
 PKG="$OUT/CodiceLinux-$VERSION-x86_64"
 SPECS=("codice.spec" "codice_app.spec" "CodiceIDE.spec" "CodiceDesigner.spec" "CompiladorCodice.spec")

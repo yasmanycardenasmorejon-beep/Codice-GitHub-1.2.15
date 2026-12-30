@@ -1,4 +1,4 @@
 157fb739af17771eb94f6bf2e1dc66a1b8240b5083d1accfb1e566fc8a126fa7  Codice-proyecto-completo-1.2.1.zip
 1ac2cd8739304d413dd7fb4e7dc0243c6f1dbfeb157a70f58235e484b75da3c8  Curso-Completo-Codice-1.2.1.pdf
 d272700f21e58c6fe796709054c05ee0c9e137808d510d0d4b10c5df946f9927  Guia-Cursos-Video-Codice.pdf
-b3cdb73fc94137025c6405f3f2d7151ff4f07bd44547525984168c35d067aa58  Como-subir-Codice-a-GitHub.pdf
+70ef7029bd75c7ba3d8579d0e4f69f02c1d9184caf087cb453423aef43cb0821  Como-subir-Codice-a-GitHub.pdf

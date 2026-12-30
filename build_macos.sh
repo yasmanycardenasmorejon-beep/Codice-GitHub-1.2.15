@@ -6,7 +6,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-VERSION="1.2.1"
+VERSION="1.2.15"
 OUT="dist_macos"
 ARCH="$(uname -m)"
 PKG="$OUT/CodiceMacOS-$VERSION-$ARCH"
